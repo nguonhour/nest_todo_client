@@ -1,72 +1,98 @@
 <template>
-  <ul class="todoLists">
-    <template v-if="status == 'completed'">
-      <TodoItem
-        v-for="todo of completedTasks"
-        :key="todo.id"
-        icon="uil-adobe-alt"
-        :todo="todo"
-      />
-    </template>
-    <template v-else>
-      <TodoItem
-        v-for="todo of pendingTasks"
-        :key="todo.id"
-        icon="uil-adobe-alt"
-        :todo="todo"
-      />
-    </template>
-  </ul>
+  <div class="todo-list-container">
+    <div v-if="todoStore.loading" class="loading">Loading todos...</div>
+    <div v-if="todoStore.error" class="error">{{ todoStore.error }}</div>
+
+    <ul class="todoLists" v-if="!todoStore.loading">
+      <template v-if="status === 'completed'">
+        <TodoItem v-for="todo of doneTodos" :key="todo.id" :todo="todo" />
+      </template>
+      <template v-else>
+        <TodoItem v-for="todo of activeTodos" :key="todo.id" :todo="todo" />
+      </template>
+
+      <li v-if="displayedTodos.length === 0" class="empty">No todos here</li>
+    </ul>
+  </div>
 </template>
+
 <script>
 import { mapState } from "pinia";
 import TodoItem from "./TodoItem.vue";
-import { useTodoStore } from "../stores/todo";
+import { useTodoStore } from "@/stores/todo.store";
+import { onMounted } from "vue";
 
 export default {
-  setup() {
-    const todoStore = useTodoStore();
-    return { todoStore };
-  },
   name: "TodoList",
-  props: ["status"],
+  props: {
+    status: {
+      type: String,
+      default: "pending", // or "completed"
+    },
+  },
   components: {
     TodoItem,
   },
-  data() {
-    return {
-      color: "red",
-    };
-  },
-  async mounted() {
-    // we will call action fetchTodos
-    await this.todoStore.fetchTodos();
+  setup() {
+    const todoStore = useTodoStore();
+
+    onMounted(async () => {
+      await todoStore.fetchTodos();
+    });
+
+    return { todoStore };
   },
   computed: {
-    ...mapState(useTodoStore, ["todos", "countTodos"]),
-    completedTasks() {
-      if (this.todos) {
-        return this.todos.filter((todo) => todo.completedAt != null);
-      }
-      return [];
+    ...mapState(useTodoStore, ["todos"]),
+    activeTodos() {
+      return this.todos.filter((todo) => !todo.is_done);
     },
-    pendingTasks() {
-      if (this.todos) {
-        // if (this.todos.length > 2) {
-        //   this.todos.push({ task: "new" });
-        // }
-        return this.todos.filter((todo) => todo.completedAt == null);
-      }
-      return [];
+    doneTodos() {
+      return this.todos.filter((todo) => todo.is_done);
     },
-  },
-  watch: {
-    todos: {
-      immediate: true,
-      handler: function (dataChanged) {
-        console.log("todos are changed");
-      },
+    displayedTodos() {
+      if (this.status === "completed") {
+        return this.doneTodos;
+      }
+      return this.activeTodos;
     },
   },
 };
 </script>
+
+<style scoped>
+.todo-list-container {
+  width: 100%;
+}
+
+.todoLists {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.empty {
+  text-align: center;
+  color: #999;
+  padding: 2rem;
+  font-style: italic;
+}
+
+.loading,
+.error {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  margin: 1rem 0;
+}
+
+.loading {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.error {
+  background: #ffebee;
+  color: #d32f2f;
+}
+</style>
