@@ -9,9 +9,7 @@ import { createClient } from "graphql-ws";
 import { getMainDefinition } from "@apollo/client/utilities";
 
 const hasuraRole = import.meta.env.VITE_HASURA_ROLE as string;
-const hasuraAdminSecret = import.meta.env.VITE_HASURA_ADMIN_SECRET as
-  | string
-  | undefined;
+const hasuraAdminSecret = import.meta.env.VITE_HASURA_ADMIN_SECRET as | string | undefined;
 
 const hasuraHeaders: Record<string, string> = {
   "x-hasura-role": hasuraRole,
@@ -26,7 +24,6 @@ const httpLink = new HttpLink({
   headers: hasuraHeaders,
 });
 
-// Optional (for subscriptions)
 const wsLink = new GraphQLWsLink(
   createClient({
     url: import.meta.env.VITE_HASURA_WS as string,

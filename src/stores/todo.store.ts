@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { apolloClient } from "@/apollo/client";
-import { GET_TODOS, ADD_TODO, TOGGLE_TODO, DELETE_TODO } from "@/graphql/todos";
+import { GET_TODOS, ADD_TODO, TOGGLE_TODO, DELETE_TODO, TODOS_SUB } from "@/graphql/todos";
 
 export type Todo = {
   id: string;
@@ -68,6 +68,24 @@ export const useTodoStore = defineStore("todo", () => {
     await fetchTodos();
   }
 
+  function startRealtime() {
+    const obs = apolloClient.subscribe<{ todos: Todo[] }>({
+      query: TODOS_SUB,
+    })
+
+    const sub = obs.subscribe({
+      next: ({ data }) => {
+        if (data?.todos) todos.value = data.todos
+      },
+      error: (e) => {
+        // keep app running even if WS fails
+        console.error('Subscription error', e)
+      },
+    })
+
+    return () => sub.unsubscribe()
+  }
+
   return {
     todos,
     loading,
@@ -76,5 +94,6 @@ export const useTodoStore = defineStore("todo", () => {
     addTodo,
     toggleTodo,
     deleteTodo,
+    startRealtime,
   };
 });

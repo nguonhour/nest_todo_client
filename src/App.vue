@@ -9,13 +9,8 @@
       <AddTodo />
 
       <section class="todos-section">
-        <h3>Pending Tasks:</h3>
-        <TodoLists status="pending" />
-      </section>
-
-      <section class="todos-section">
-        <h3>Completed Tasks:</h3>
-        <TodoLists status="completed" />
+        <h3>All Tasks</h3>
+        <TodoLists />
       </section>
 
       <footer class="app-footer">
